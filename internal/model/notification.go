@@ -43,8 +43,6 @@ const (
 type Notification struct {
 	ID primitive.ObjectID `bson:"_id,omitempty" json:"id"`
 
-	// ...all existing fields stay the same...
-
 	// dedup key: prevents duplicate sends when Kafka redelivers
 	// format: {event}:{entityID}:{channel}
 	DedupKey string `bson:"dedup_key,omitempty" json:"-"`
