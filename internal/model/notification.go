@@ -1,6 +1,7 @@
 package model
 
 import (
+	"fmt"
 	"time"
 
 	"go.mongodb.org/mongo-driver/bson/primitive"
@@ -41,6 +42,12 @@ const (
 // Notification — stored in MongoDB
 type Notification struct {
 	ID primitive.ObjectID `bson:"_id,omitempty" json:"id"`
+
+	// ...all existing fields stay the same...
+
+	// dedup key: prevents duplicate sends when Kafka redelivers
+	// format: {event}:{entityID}:{channel}
+	DedupKey string `bson:"dedup_key,omitempty" json:"-"`
 
 	// who receives this notification
 	UserID string `bson:"user_id" json:"user_id"`
@@ -158,7 +165,14 @@ func BuildTemplate(
 // getStr — safely extract string from payload
 func getStr(payload map[string]interface{}, key string) string {
 	if val, ok := payload[key]; ok && val != nil {
-		return val.(string)
+		switch value := val.(type) {
+		case string:
+			return value
+		case fmt.Stringer:
+			return value.String()
+		default:
+			return fmt.Sprint(value)
+		}
 	}
 	return ""
 }
